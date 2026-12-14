@@ -3,1524 +3,1054 @@
 
 <head>
 
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
 
-    <title>GPS Monitoring System</title>
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
 
-    <link rel="stylesheet"
-          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<title>ESP32 GPS & Modbus Dashboard</title>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
-    </script>
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
-    <style>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+</script>
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<style>
 
-        body {
-            font-family: "Segoe UI", Arial, sans-serif;
-            background: #f0f4f8;
-            color: #182b40;
-        }
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
 
-        .navbar {
-            background: #10263e;
-            color: white;
-            padding: 20px 5%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
+body {
+    background: #f0f4f8;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #162b42;
+}
 
-        .navbar h2 {
-            font-size: 22px;
-            font-weight: 600;
-        }
+nav {
+    background: #10283f;
+    color: white;
+    padding: 24px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
 
-        .navbar p {
-            font-size: 12px;
-            color: #a7bdcf;
-            margin-top: 5px;
-        }
+nav h2 {
+    font-size: 23px;
+}
 
-        .nav-links {
-            display: flex;
-            gap: 12px;
-        }
+nav p {
+    font-size: 13px;
+    margin-top: 5px;
+    color: #aec5d8;
+}
 
-        .nav-links a {
-            text-decoration: none;
-            color: white;
-            padding: 10px 18px;
-            border-radius: 6px;
-            font-size: 14px;
-            background: #243e58;
-        }
+nav a {
+    text-decoration: none;
+    color: white;
+    background: #25435e;
+    padding: 12px 18px;
+    border-radius: 7px;
+}
 
-        .nav-links a.active {
-            background: #008b80;
-        }
+.container {
+    width: 92%;
+    max-width: 1500px;
+    margin: 25px auto;
+}
 
-        .container {
-            width: 92%;
-            max-width: 1500px;
-            margin: 25px auto;
-        }
+.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 22px;
+}
 
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 25px;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
+.top p {
+    color: #64748b;
+    margin-top: 7px;
+}
 
-        .header h1 {
-            font-size: 26px;
-        }
+button {
+    border: none;
+    border-radius: 7px;
+    padding: 12px 18px;
+    background: #00877c;
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+    margin: 3px;
+}
 
-        .header p {
-            margin-top: 7px;
-            font-size: 14px;
-            color: #64748b;
-        }
+.export {
+    background: #10283f;
+}
 
-        .button-group {
-            display: flex;
-            gap: 10px;
-        }
+.status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: space-between;
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    border: 1px solid #dce5ed;
+}
 
-        button {
-            border: none;
-            padding: 12px 20px;
-            border-radius: 7px;
-            cursor: pointer;
-            font-weight: 600;
-            background: #008b80;
-            color: white;
-        }
+.badge {
+    background: #e8edf3;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-block;
+}
 
-        button:hover {
-            opacity: 0.85;
-        }
+.green {
+    background: #dcfce7;
+    color: #15803d;
+}
 
-        button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
+.red {
+    background: #fee2e2;
+    color: #b91c1c;
+}
 
-        .export {
-            background: #10263e;
-        }
+.yellow {
+    background: #fef3c7;
+    color: #a16207;
+}
 
-        .status-bar {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 15px;
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            border: 1px solid #e1e8ef;
-            margin-bottom: 25px;
-        }
+h3 {
+    margin: 28px 0 15px;
+    font-size: 19px;
+}
 
-        .badge {
-            padding: 6px 13px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-            display: inline-block;
-        }
+.grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit,minmax(235px,1fr));
+    gap: 16px;
+}
 
-        .green {
-            background: #dcfce7;
-            color: #15803d;
-        }
+.card {
+    background: white;
+    border-radius: 12px;
+    padding: 22px;
+    border: 1px solid #dce5ed;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.025);
+}
 
-        .red {
-            background: #fee2e2;
-            color: #b91c1c;
-        }
+.card:hover {
+    border-color: #00877c;
+}
 
-        .yellow {
-            background: #fef3c7;
-            color: #a16207;
-        }
+.label {
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 15px;
+}
 
-        .gray {
-            background: #e2e8f0;
-            color: #475569;
-        }
+.value {
+    color: #10283f;
+    font-size: 29px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
 
-        .section-title {
-            font-size: 18px;
-            margin: 25px 0 15px;
-            font-weight: 600;
-        }
+.unit {
+    font-size: 15px;
+    color: #64748b;
+    font-weight: 400;
+}
 
-        .grid {
-            display: grid;
-            grid-template-columns:
-                repeat(auto-fit, minmax(220px, 1fr));
-            gap: 18px;
-        }
+.reg {
+    margin-top: 12px;
+    color: #8293a7;
+    font-size: 12px;
+}
 
-        .card {
-            background: white;
-            padding: 22px;
-            border-radius: 12px;
-            border: 1px solid #e1e8ef;
-            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.025);
-            transition: 0.2s;
-        }
+.electrical .card {
+    border-top: 3px solid #00877c;
+}
 
-        .card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.07);
-        }
+.gps .card {
+    border-top: 3px solid #3269a8;
+}
 
-        .card h3 {
-            font-size: 14px;
-            font-weight: 500;
-            color: #64748b;
-            margin-bottom: 15px;
-        }
+#map {
+    width: 100%;
+    height: 420px;
+    border-radius: 12px;
+    background: #dce5ed;
+}
 
-        .value {
-            font-size: 28px;
-            font-weight: 650;
-            color: #10263e;
-            overflow-wrap: anywhere;
-        }
+.mapbox {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+}
 
-        .unit {
-            font-size: 14px;
-            color: #64748b;
-            font-weight: 400;
-        }
+.mapfooter {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin-top: 16px;
+    gap: 12px;
+}
 
-        .description {
-            font-size: 12px;
-            color: #8493a5;
-            margin-top: 10px;
-        }
+.mapfooter a {
+    color: #00877c;
+    font-weight: 600;
+    text-decoration: none;
+}
 
-        .progress {
-            height: 9px;
-            width: 100%;
-            border-radius: 20px;
-            background: #e7edf3;
-            margin-top: 18px;
-            overflow: hidden;
-        }
+.tablebox {
+    overflow-x: auto;
+    background: white;
+    border-radius: 12px;
+}
 
-        .progress-fill {
-            height: 100%;
-            width: 0%;
-            background: #008b80;
-            border-radius: 20px;
-            transition: width 0.5s;
-        }
+table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
 
-        .map-container {
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            border: 1px solid #e1e8ef;
-        }
+th {
+    background: #10283f;
+    color: white;
+    padding: 15px;
+    text-align: left;
+    font-size: 13px;
+}
 
-        #map {
-            height: 420px;
-            width: 100%;
-            border-radius: 10px;
-            background: #e2e8f0;
-        }
+td {
+    padding: 15px;
+    border-bottom: 1px solid #e6edf4;
+    font-size: 14px;
+}
 
-        .map-footer {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 16px;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
+tr:hover {
+    background: #f5f9fc;
+}
 
-        .map-footer a {
-            color: #008b80;
-            font-weight: 600;
-            text-decoration: none;
-        }
+#error {
+    display: none;
+    background: #fee2e2;
+    color: #b91c1c;
+    padding: 16px;
+    margin-bottom: 15px;
+    border-radius: 8px;
+}
 
-        .table-container {
-            background: white;
-            border-radius: 12px;
-            border: 1px solid #e1e8ef;
-            overflow-x: auto;
-        }
+footer {
+    text-align: center;
+    padding: 30px;
+    color: #64748b;
+    font-size: 13px;
+}
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            white-space: nowrap;
-        }
+.stale {
+    opacity: 0.55;
+}
 
-        th, td {
-            text-align: left;
-            padding: 16px;
-            border-bottom: 1px solid #edf1f5;
-            font-size: 14px;
-        }
+@media(max-width:600px) {
 
-        th {
-            background: #10263e;
-            color: white;
-            font-weight: 500;
-        }
+    .grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 10px;
+    }
 
-        tr:hover {
-            background: #f5f9fc;
-        }
+    .card {
+        padding: 15px;
+    }
 
-        .error {
-            background: #fee2e2;
-            padding: 15px;
-            color: #b91c1c;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            display: none;
-        }
+    .value {
+        font-size: 21px;
+    }
 
-        .note {
-            font-size: 13px;
-            color: #64748b;
-            margin-top: 12px;
-            line-height: 1.6;
-        }
+    #map {
+        height: 300px;
+    }
 
-        footer {
-            text-align: center;
-            padding: 30px;
-            font-size: 13px;
-            color: #8292a6;
-        }
+    h1 {
+        font-size: 23px;
+    }
 
-        @media(max-width: 600px) {
+}
 
-            .grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 10px;
-            }
-
-            .card {
-                padding: 15px;
-            }
-
-            .value {
-                font-size: 20px;
-            }
-
-            .header h1 {
-                font-size: 22px;
-            }
-
-            #map {
-                height: 320px;
-            }
-
-            .navbar h2 {
-                font-size: 19px;
-            }
-
-        }
-
-    </style>
+</style>
 
 </head>
 
 <body>
 
-    <!-- NAVIGATION -->
+<nav>
 
-    <div class="navbar">
+    <div>
+
+        <h2>ESP32 Monitoring System</h2>
+
+        <p>GPS • Antenna • Modbus Energy Meter</p>
+
+    </div>
+
+    <a href="/">Main Dashboard</a>
+
+</nav>
+
+<div class="container">
+
+    <div class="top">
 
         <div>
-            <h2>GPS Monitoring System</h2>
-            <p>ESP32 | NEO-6M | Antenna Diagnostics</p>
+
+            <h1>Live Device Monitoring</h1>
+
+            <p>Single-phase energy meter and GPS diagnostics</p>
+
         </div>
 
-        <div class="nav-links">
-            <a href="/gps.html" class="active">GPS Dashboard</a>
-            <a href="/">CCMS Dashboard</a>
+        <div>
+
+            <button onclick="loadData()">
+                Refresh
+            </button>
+
+            <button class="export" onclick="exportCSV()">
+                Export CSV
+            </button>
+
         </div>
 
     </div>
 
-    <div class="container">
+    <div id="error"></div>
 
-        <!-- HEADER -->
+    <div class="status">
 
-        <div class="header">
-
-            <div>
-                <h1>Live GPS Dashboard</h1>
-                <p>Real-time device location and antenna monitoring</p>
-            </div>
-
-            <div class="button-group">
-
-                <button onclick="fetchGPS()">
-                    Refresh
-                </button>
-
-                <button class="export"
-                        id="exportButton"
-                        onclick="exportCSV()"
-                        disabled>
-                    Export CSV
-                </button>
-
-            </div>
-
+        <div>
+            Device:
+            <strong id="device">--</strong>
         </div>
 
-        <div id="errorBox" class="error"></div>
-
-        <!-- DEVICE STATUS -->
-
-        <div class="status-bar">
-
-            <div>
-                Device ID:
-                <strong id="deviceId">--</strong>
-            </div>
-
-            <div>
-                Device:
-                <span id="deviceStatus" class="badge gray">
-                    WAITING
-                </span>
-            </div>
-
-            <div>
-                GPS:
-                <span id="gpsStatus" class="badge gray">
-                    WAITING
-                </span>
-            </div>
-
-            <div>
-                Wi-Fi:
-                <span id="wifiStatus" class="badge gray">
-                    WAITING
-                </span>
-            </div>
-
-            <div>
-                Last Updated:
-                <strong id="lastUpdated">--</strong>
-            </div>
-
+        <div>
+            Status:
+            <span id="online" class="badge">
+                WAITING
+            </span>
         </div>
 
-        <!-- GPS COORDINATES -->
-
-        <h2 class="section-title">Location Information</h2>
-
-        <div class="grid">
-
-            <div class="card">
-                <h3>Latitude</h3>
-                <div class="value" id="latitude">--</div>
-                <div class="description">Decimal degrees</div>
-            </div>
-
-            <div class="card">
-                <h3>Longitude</h3>
-                <div class="value" id="longitude">--</div>
-                <div class="description">Decimal degrees</div>
-            </div>
-
-            <div class="card">
-                <h3>Altitude</h3>
-                <div class="value">
-                    <span id="altitude">--</span>
-                    <span class="unit">m</span>
-                </div>
-                <div class="description">Above mean sea level</div>
-            </div>
-
-            <div class="card">
-                <h3>Speed</h3>
-                <div class="value">
-                    <span id="speed">--</span>
-                    <span class="unit">km/h</span>
-                </div>
-                <div class="description">GPS ground speed</div>
-            </div>
-
+        <div>
+            GPS:
+            <span id="gpsStatus" class="badge">
+                WAITING
+            </span>
         </div>
 
-        <!-- ANTENNA INFORMATION -->
-
-        <h2 class="section-title">Antenna & Satellite Information</h2>
-
-        <div class="grid">
-
-            <div class="card">
-
-                <h3>Satellites Visible</h3>
-
-                <div class="value" id="visible">
-                    --
-                </div>
-
-                <div class="description">
-                    Satellites in view
-                </div>
-
-            </div>
-
-            <div class="card">
-
-                <h3>Satellites Used</h3>
-
-                <div class="value" id="satellites">
-                    --
-                </div>
-
-                <div class="description">
-                    Satellites used for positioning
-                </div>
-
-            </div>
-
-            <div class="card">
-
-                <h3>Average Signal</h3>
-
-                <div class="value">
-                    <span id="averageSignal">--</span>
-                    <span class="unit">dB-Hz</span>
-                </div>
-
-                <div class="progress">
-                    <div class="progress-fill"
-                         id="averageBar">
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="card">
-
-                <h3>Strongest Signal</h3>
-
-                <div class="value">
-                    <span id="strongestSignal">--</span>
-                    <span class="unit">dB-Hz</span>
-                </div>
-
-                <div class="progress">
-                    <div class="progress-fill"
-                         id="strongestBar">
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="card">
-
-                <h3>Reception Quality</h3>
-
-                <div class="value" id="quality">
-                    --
-                </div>
-
-                <div class="description">
-                    Antenna reception indicator
-                </div>
-
-            </div>
-
-            <div class="card">
-
-                <h3>HDOP</h3>
-
-                <div class="value" id="hdop">
-                    --
-                </div>
-
-                <div class="description" id="hdopQuality">
-                    Horizontal dilution of precision
-                </div>
-
-            </div>
-
-            <div class="card">
-
-                <h3>Wi-Fi Signal</h3>
-
-                <div class="value">
-                    <span id="wifiRSSI">--</span>
-                    <span class="unit">dBm</span>
-                </div>
-
-                <div class="description">
-                    ESP32 Wi-Fi reception
-                </div>
-
-            </div>
-
-            <div class="card">
-
-                <h3>GPS Communication</h3>
-
-                <div class="value" id="communication">
-                    --
-                </div>
-
-                <div class="description">
-                    UART data reception
-                </div>
-
-            </div>
-
+        <div>
+            Modbus:
+            <span id="meterStatus" class="badge">
+                WAITING
+            </span>
         </div>
 
-        <!-- LIVE MAP -->
-
-        <h2 class="section-title">Live Device Location</h2>
-
-        <div class="map-container">
-
-            <div id="map"></div>
-
-            <div class="map-footer">
-
-                <span id="mapStatus">
-                    Waiting for GPS location...
-                </span>
-
-                <a id="googleMaps"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   hidden>
-                    Open in Google Maps ↗
-                </a>
-
-            </div>
-
+        <div>
+            Last Update:
+            <strong id="updated">--</strong>
         </div>
-
-        <!-- ESP32 DIAGNOSTICS -->
-
-        <h2 class="section-title">ESP32 Diagnostics</h2>
-
-        <div class="grid">
-
-            <div class="card">
-                <h3>GPS Characters</h3>
-                <div class="value" id="characters">--</div>
-            </div>
-
-            <div class="card">
-                <h3>Valid NMEA</h3>
-                <div class="value" id="validNMEA">--</div>
-            </div>
-
-            <div class="card">
-                <h3>Bad NMEA</h3>
-                <div class="value" id="badNMEA">--</div>
-            </div>
-
-            <div class="card">
-                <h3>Device Uptime</h3>
-                <div class="value" id="uptime">--</div>
-            </div>
-
-        </div>
-
-        <!-- READING HISTORY -->
-
-        <h2 class="section-title">GPS Reading History</h2>
-
-        <div class="table-container">
-
-            <table>
-
-                <thead>
-
-                    <tr>
-                        <th>Time (IST)</th>
-                        <th>Latitude</th>
-                        <th>Longitude</th>
-                        <th>Visible</th>
-                        <th>Used</th>
-                        <th>Average Signal</th>
-                        <th>Strongest Signal</th>
-                        <th>HDOP</th>
-                        <th>Altitude</th>
-                        <th>Speed</th>
-                        <th>Quality</th>
-                    </tr>
-
-                </thead>
-
-                <tbody id="historyTable">
-
-                    <tr>
-                        <td colspan="11">
-                            Waiting for server readings...
-                        </td>
-                    </tr>
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-        <p class="note">
-            The dashboard refreshes every 5 seconds.
-            The ESP32 uploads readings every 10 seconds.
-            Missing readings are displayed as --.
-            History contains up to 500 readings collected
-            while this page remains open.
-        </p>
 
     </div>
 
-    <footer>
-        ESP32 GPS Monitoring System | Live Antenna Diagnostics
-    </footer>
+    <div id="readings">
 
-    <script>
+        <h3>Electrical Parameters</h3>
 
-        // =========================================
-        // SERVER CONFIGURATION
-        // =========================================
+        <div class="grid electrical" id="meterGrid"></div>
 
-        const API_URL = "/api/latest";
+        <h3>GPS & Antenna Readings</h3>
 
-        const REFRESH_INTERVAL = 5000;
+        <div class="grid gps" id="gpsGrid"></div>
 
-        const OFFLINE_TIMEOUT = 35000;
+        <h3>ESP32 Diagnostics</h3>
 
-        let historyData = [];
+        <div class="grid" id="diagnosticGrid"></div>
 
-        let lastTimestamp = null;
+    </div>
 
-        let fetching = false;
+    <h3>Live Device Location</h3>
 
-        let map = null;
+    <div class="mapbox">
 
-        let marker = null;
+        <div id="map"></div>
 
-        let firstLocation = true;
+        <div class="mapfooter">
 
-        // =========================================
-        // MAP INITIALIZATION
-        // =========================================
+            <span id="locationText">
+                Waiting for GPS coordinates
+            </span>
 
-        if (typeof L !== "undefined") {
+            <a id="googleMaps"
+               target="_blank"
+               rel="noopener noreferrer"
+               hidden>
+                Open Google Maps ↗
+            </a>
 
-            map = L.map("map").setView(
-                [12.9716, 77.5946],
-                11
-            );
+        </div>
 
-            L.tileLayer(
-                "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    </div>
+
+    <h3>Recent Meter Readings</h3>
+
+    <div class="tablebox">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Time IST</th>
+                    <th>Voltage (V)</th>
+                    <th>Current (A)</th>
+                    <th>kW</th>
+                    <th>PF</th>
+                    <th>Frequency</th>
+                    <th>kWh</th>
+                    <th>kVAh</th>
+                    <th>kVA</th>
+                    <th>Satellites</th>
+                    <th>Modbus</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="history"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<footer>
+
+    ESP32 GPS & Modbus Monitoring |
+    Automatic refresh every 5 seconds
+
+</footer>
+
+<script>
+
+// =====================================
+// PARAMETER CONFIGURATION
+// =====================================
+
+const meterFields = [
+
+    ["voltage", "Voltage", "V", 1, "30008"],
+
+    ["current", "Current", "A", 2, "30009"],
+
+    ["kW", "Active Power", "kW", 3, "30011"],
+
+    ["pf", "Power Factor", "", 2, "30012"],
+
+    ["freq", "Frequency", "Hz", 1, "30013"],
+
+    ["kWh", "Active Energy", "kWh", 1, "30015"],
+
+    ["kVAh", "Apparent Energy", "kVAh", 1, "30017"],
+
+    ["kVA", "Apparent Power", "kVA", 3, "30025"]
+
+];
+
+const gpsFields = [
+
+    ["latitude", "Latitude", "°", 6],
+
+    ["longitude", "Longitude", "°", 6],
+
+    ["satellites", "Satellites Used", "", 0],
+
+    ["satellites_visible", "Satellites Visible", "", 0],
+
+    ["average_signal", "Average Signal", "dB-Hz", 2],
+
+    ["strongest_signal", "Strongest Signal", "dB-Hz", 0],
+
+    ["signal_quality", "Reception Quality", "", null],
+
+    ["hdop", "HDOP", "", 2],
+
+    ["altitude", "Altitude", "m", 2],
+
+    ["speed", "Speed", "km/h", 2]
+
+];
+
+const diagnosticFields = [
+
+    ["wifi_rssi", "Wi-Fi Signal", "dBm", 0],
+
+    ["gps_characters", "GPS Characters", "", 0],
+
+    ["valid_nmea", "Valid NMEA", "", 0],
+
+    ["bad_nmea", "Bad NMEA", "", 0],
+
+    ["uptime_seconds", "Device Uptime", "s", 0],
+
+    ["registers_received", "Registers Received", "/ 8", 0]
+
+];
+
+let historyData = [];
+
+let loading = false;
+
+let map = null;
+
+let marker = null;
+
+const el = id => document.getElementById(id);
+
+// =====================================
+// CREATE CARDS
+// =====================================
+
+function createCards(container, fields) {
+
+    fields.forEach(field => {
+
+        const card = document.createElement("div");
+
+        card.className = "card";
+
+        const label = document.createElement("div");
+
+        label.className = "label";
+
+        label.textContent = field[1];
+
+        const value = document.createElement("div");
+
+        value.className = "value";
+
+        const reading = document.createElement("span");
+
+        reading.id = field[0];
+
+        reading.textContent = "--";
+
+        const unit = document.createElement("span");
+
+        unit.className = "unit";
+
+        unit.textContent = " " + field[2];
+
+        value.append(reading, unit);
+
+        card.append(label, value);
+
+        if (field[4]) {
+
+            const reg = document.createElement("div");
+
+            reg.className = "reg";
+
+            reg.textContent = "Register " + field[4];
+
+            card.append(reg);
+        }
+
+        el(container).append(card);
+    });
+}
+
+createCards("meterGrid", meterFields);
+
+createCards("gpsGrid", gpsFields);
+
+createCards("diagnosticGrid", diagnosticFields);
+
+// =====================================
+// MAP
+// =====================================
+
+if (typeof L !== "undefined") {
+
+    map = L.map("map").setView(
+        [12.9716, 77.5946], 11
+    );
+
+    L.tileLayer(
+
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+
+        {
+            maxZoom: 19,
+
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }
+
+    ).addTo(map);
+
+} else {
+
+    el("map").textContent = "Map unavailable";
+}
+
+// =====================================
+// FORMAT DATA
+// =====================================
+
+function format(value, decimals) {
+
+    if (value === null ||
+        value === undefined) {
+
+        return "--";
+    }
+
+    if (decimals === null) {
+
+        return String(value);
+    }
+
+    return Number.isFinite(value)
+        ? value.toFixed(decimals)
+        : "--";
+}
+
+function timeIST(value) {
+
+    if (!value) return "--";
+
+    return new Date(value).toLocaleString(
+
+        "en-IN",
+
+        {
+            timeZone: "Asia/Kolkata",
+            hour12: false
+        }
+    );
+}
+
+function badge(id, value, color) {
+
+    el(id).textContent = value;
+
+    el(id).className = "badge " + color;
+}
+
+// =====================================
+// UPDATE MAP
+// =====================================
+
+function updateMap(data, online) {
+
+    const lat = data.latitude;
+    const lon = data.longitude;
+
+    if (!online ||
+        !data.valid ||
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lon)) {
+
+        if (marker && map) {
+
+            map.removeLayer(marker);
+
+            marker = null;
+        }
+
+        el("googleMaps").hidden = true;
+
+        el("locationText").textContent =
+            "Waiting for a current GPS fix";
+
+        return;
+    }
+
+    el("locationText").textContent =
+        `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+
+    el("googleMaps").href =
+        `https://maps.google.com/?q=${lat},${lon}`;
+
+    el("googleMaps").hidden = false;
+
+    if (!map) return;
+
+    if (!marker) {
+
+        marker = L.marker([lat, lon]).addTo(map);
+
+        map.setView([lat, lon], 17);
+
+    } else {
+
+        marker.setLatLng([lat, lon]);
+
+        if (!map.getBounds().contains([lat, lon])) {
+
+            map.panTo([lat, lon]);
+        }
+    }
+
+    marker.bindPopup("ESP32 GPS Device");
+}
+
+// =====================================
+// UPDATE ALL DASHBOARD PARAMETERS
+// =====================================
+
+function updateDashboard(data) {
+
+    const updated = Date.parse(data.updatedAt);
+
+    const age = Date.now() - updated;
+
+    const online =
+        Number.isFinite(updated) &&
+        age >= -5000 &&
+        age < 35000;
+
+    el("device").textContent =
+        data.device_id || "--";
+
+    el("updated").textContent =
+        timeIST(data.updatedAt);
+
+    badge(
+
+        "online",
+
+        online ? "ONLINE" : "OFFLINE / WAITING",
+
+        online ? "green" : "red"
+    );
+
+    badge(
+
+        "gpsStatus",
+
+        !online
+            ? "STALE"
+            : data.valid
+            ? "FIXED"
+            : "WAITING",
+
+        online && data.valid ? "green" : "yellow"
+    );
+
+    badge(
+
+        "meterStatus",
+
+        online ? data.modbus || "--" : "STALE",
+
+        !online
+            ? "red"
+            : data.modbus === "OK"
+            ? "green"
+            : data.modbus === "PARTIAL"
+            ? "yellow"
+            : "red"
+    );
+
+    el("readings").classList.toggle(
+        "stale", !online
+    );
+
+    const fields = [
+
+        ...meterFields,
+
+        ...gpsFields,
+
+        ...diagnosticFields
+
+    ];
+
+    fields.forEach(field => {
+
+        el(field[0]).textContent =
+            format(data[field[0]], field[3]);
+    });
+
+    const quality = el("signal_quality");
+
+    if (data.signal_quality === "GOOD" ||
+        data.signal_quality === "EXCELLENT") {
+
+        quality.style.color = "#15803d";
+
+    } else if (data.signal_quality === "MODERATE") {
+
+        quality.style.color = "#ca8a04";
+
+    } else {
+
+        quality.style.color = "#b91c1c";
+    }
+
+    updateMap(data, online);
+}
+
+// =====================================
+// HISTORY TABLE
+// =====================================
+
+function updateHistory(rows) {
+
+    historyData = rows;
+
+    const table = el("history");
+
+    table.replaceChildren();
+
+    rows.slice(0, 20).forEach(data => {
+
+        const row = document.createElement("tr");
+
+        const values = [
+
+            timeIST(data.updatedAt),
+
+            format(data.voltage, 1),
+
+            format(data.current, 2),
+
+            format(data.kW, 3),
+
+            format(data.pf, 2),
+
+            format(data.freq, 1),
+
+            format(data.kWh, 1),
+
+            format(data.kVAh, 1),
+
+            format(data.kVA, 3),
+
+            data.satellites ?? "--",
+
+            data.modbus ?? "--"
+
+        ];
+
+        values.forEach(value => {
+
+            const cell = document.createElement("td");
+
+            cell.textContent = value;
+
+            row.append(cell);
+        });
+
+        table.append(row);
+    });
+}
+
+// =====================================
+// FETCH DATA
+// =====================================
+
+async function loadData() {
+
+    if (loading) return;
+
+    loading = true;
+
+    try {
+
+        const response = await fetch(
+
+            "/monitor/latest",
+
+            {
+                cache: "no-store",
+
+                signal: AbortSignal.timeout(15000)
+            }
+        );
+
+        if (!response.ok) {
+
+            throw new Error("HTTP " + response.status);
+        }
+
+        const data = await response.json();
+
+        updateDashboard(data);
+
+        el("error").style.display = "none";
+
+        try {
+
+            const historyResponse = await fetch(
+
+                "/monitor/history",
+
                 {
-                    maxZoom: 19,
-                    attribution:
-                        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                }
-            ).addTo(map);
-
-        } else {
-
-            document.getElementById("map").textContent =
-                "Map library unavailable";
-
-        }
-
-        // =========================================
-        // HELPER FUNCTIONS
-        // =========================================
-
-        function setText(id, value) {
-
-            document.getElementById(id).textContent =
-                value ?? "--";
-
-        }
-
-        function formatNumber(value, decimals = 2) {
-
-            if (
-                value === null ||
-                value === undefined ||
-                value === "" ||
-                !Number.isFinite(Number(value))
-            ) {
-                return "--";
-            }
-
-            return Number(value).toFixed(decimals);
-
-        }
-
-        function setBadge(id, text, color) {
-
-            const element =
-                document.getElementById(id);
-
-            element.textContent = text;
-
-            element.className = "badge " + color;
-
-        }
-
-        function formatTime(timestamp) {
-
-            const date = new Date(timestamp);
-
-            if (isNaN(date.getTime())) {
-                return "--";
-            }
-
-            return date.toLocaleString("en-IN", {
-
-                timeZone: "Asia/Kolkata",
-
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit",
-
-                hour12: false
-
-            });
-
-        }
-
-        function formatUptime(seconds) {
-
-            if (seconds == null ||
-                !Number.isFinite(Number(seconds))) {
-
-                return "--";
-
-            }
-
-            const h = Math.floor(seconds / 3600);
-
-            const m = Math.floor(
-                (seconds % 3600) / 60
-            );
-
-            const s = Math.floor(seconds % 60);
-
-            return `${h}h ${m}m ${s}s`;
-
-        }
-
-        // =========================================
-        // SIGNAL PROGRESS BARS
-        // =========================================
-
-        function updateSignalBar(id, signal) {
-
-            const bar = document.getElementById(id);
-
-            if (signal == null ||
-                !Number.isFinite(Number(signal))) {
-
-                bar.style.width = "0%";
-
-                return;
-
-            }
-
-            const percentage = Math.max(
-                0,
-                Math.min((Number(signal) / 50) * 100, 100)
-            );
-
-            bar.style.width = percentage + "%";
-
-            if (signal >= 40) {
-
-                bar.style.background = "#15803d";
-
-            } else if (signal >= 30) {
-
-                bar.style.background = "#008b80";
-
-            } else if (signal >= 20) {
-
-                bar.style.background = "#eab308";
-
-            } else {
-
-                bar.style.background = "#dc2626";
-
-            }
-
-        }
-
-        // =========================================
-        // UPDATE MAP LOCATION
-        // =========================================
-
-        function updateMap(data, online) {
-
-            const lat = data.latitude;
-
-            const lon = data.longitude;
-
-            const link =
-                document.getElementById("googleMaps");
-
-            const validLocation =
-                data.valid === true &&
-                Number.isFinite(lat) &&
-                Number.isFinite(lon) &&
-                lat >= -90 &&
-                lat <= 90 &&
-                lon >= -180 &&
-                lon <= 180;
-
-            if (!validLocation || !online) {
-
-                setText(
-                    "mapStatus",
-                    !online
-                        ? "No recent device location"
-                        : "Waiting for valid GPS fix"
-                );
-
-                link.hidden = true;
-
-                if (marker && map) {
-
-                    map.removeLayer(marker);
-
-                    marker = null;
-
-                }
-
-                return;
-
-            }
-
-            link.href =
-                `https://www.google.com/maps?q=${lat},${lon}`;
-
-            link.hidden = false;
-
-            setText(
-                "mapStatus",
-                `Latitude: ${lat.toFixed(6)} | Longitude: ${lon.toFixed(6)}`
-            );
-
-            if (!map) return;
-
-            if (!marker) {
-
-                marker = L.marker([lat, lon])
-                    .addTo(map);
-
-            } else {
-
-                marker.setLatLng([lat, lon]);
-
-            }
-
-            const popup =
-                document.createElement("div");
-
-            popup.textContent =
-                `${data.device_id || "ESP32"} | ` +
-                `Lat: ${lat.toFixed(6)} | ` +
-                `Lon: ${lon.toFixed(6)}`;
-
-            marker.bindPopup(popup);
-
-            if (firstLocation) {
-
-                map.setView([lat, lon], 17);
-
-                firstLocation = false;
-
-            } else if (!map.getBounds().contains([lat, lon])) {
-
-                map.panTo([lat, lon]);
-
-            }
-
-        }
-
-        // =========================================
-        // UPDATE DASHBOARD
-        // =========================================
-
-        function updateDashboard(data) {
-
-            const timestamp = data.updatedAt;
-
-            const updatedTime = Date.parse(timestamp);
-
-            const age = Date.now() - updatedTime;
-
-            const online =
-                Number.isFinite(updatedTime) &&
-                age >= -5000 &&
-                age < OFFLINE_TIMEOUT;
-
-            setText("deviceId", data.device_id);
-
-            setText(
-                "lastUpdated",
-                timestamp ? formatTime(timestamp) : "--"
-            );
-
-            // DEVICE STATUS
-
-            setBadge(
-                "deviceStatus",
-                online ? "ONLINE" : "OFFLINE / STALE",
-                online ? "green" : "red"
-            );
-
-            // GPS FIX STATUS
-
-            if (!online) {
-
-                setBadge(
-                    "gpsStatus",
-                    "STALE",
-                    "gray"
-                );
-
-            } else if (data.valid === true) {
-
-                setBadge(
-                    "gpsStatus",
-                    "FIXED",
-                    "green"
-                );
-
-            } else {
-
-                setBadge(
-                    "gpsStatus",
-                    "WAITING",
-                    "yellow"
-                );
-
-            }
-
-            // WIFI STATUS
-
-            if (!online || !data.wifi_status) {
-
-                setBadge(
-                    "wifiStatus",
-                    "UNKNOWN",
-                    "gray"
-                );
-
-            } else {
-
-                setBadge(
-                    "wifiStatus",
-                    data.wifi_status,
-                    data.wifi_status === "CONNECTED"
-                        ? "green"
-                        : "red"
-                );
-
-            }
-
-            // LOCATION
-
-            setText(
-                "latitude",
-                formatNumber(data.latitude, 6)
-            );
-
-            setText(
-                "longitude",
-                formatNumber(data.longitude, 6)
-            );
-
-            setText(
-                "altitude",
-                formatNumber(data.altitude)
-            );
-
-            setText(
-                "speed",
-                formatNumber(data.speed)
-            );
-
-            // SATELLITE INFORMATION
-
-            setText(
-                "satellites",
-                data.satellites
-            );
-
-            setText(
-                "visible",
-                data.satellites_visible
-            );
-
-            setText(
-                "averageSignal",
-                formatNumber(data.average_signal)
-            );
-
-            setText(
-                "strongestSignal",
-                formatNumber(data.strongest_signal, 0)
-            );
-
-            updateSignalBar(
-                "averageBar",
-                data.average_signal
-            );
-
-            updateSignalBar(
-                "strongestBar",
-                data.strongest_signal
-            );
-
-            // SIGNAL QUALITY
-
-            setText(
-                "quality",
-                data.signal_quality
-            );
-
-            const quality =
-                document.getElementById("quality");
-
-            switch (data.signal_quality) {
-
-                case "EXCELLENT":
-                case "GOOD":
-
-                    quality.style.color = "#15803d";
-
-                    break;
-
-                case "MODERATE":
-
-                    quality.style.color = "#ca8a04";
-
-                    break;
-
-                case "WEAK":
-
-                    quality.style.color = "#dc2626";
-
-                    break;
-
-                default:
-
-                    quality.style.color = "#64748b";
-
-            }
-
-            // HDOP INFORMATION
-
-            setText(
-                "hdop",
-                formatNumber(data.hdop)
-            );
-
-            if (data.hdop == null) {
-
-                setText("hdopQuality", "Unavailable");
-
-            } else if (data.hdop <= 2) {
-
-                setText(
-                    "hdopQuality",
-                    "Good satellite geometry"
-                );
-
-            } else if (data.hdop <= 5) {
-
-                setText(
-                    "hdopQuality",
-                    "Moderate satellite geometry"
-                );
-
-            } else {
-
-                setText(
-                    "hdopQuality",
-                    "Poor satellite geometry"
-                );
-
-            }
-
-            // WIFI SIGNAL
-
-            setText(
-                "wifiRSSI",
-                data.wifi_rssi
-            );
-
-            // GPS COMMUNICATION
-
-            setText(
-                "communication",
-                data.gps_communication === true
-                    ? "RECEIVING"
-                    : data.gps_communication === false
-                    ? "NO DATA"
-                    : "--"
-            );
-
-            // ESP32 DIAGNOSTICS
-
-            setText(
-                "characters",
-                data.gps_characters
-            );
-
-            setText(
-                "validNMEA",
-                data.valid_nmea
-            );
-
-            setText(
-                "badNMEA",
-                data.bad_nmea
-            );
-
-            setText(
-                "uptime",
-                formatUptime(data.uptime_seconds)
-            );
-
-            // UPDATE LIVE MAP
-
-            updateMap(data, online);
-
-            // UPDATE HISTORY
-
-            if (
-                Number.isFinite(updatedTime) &&
-                timestamp !== lastTimestamp
-            ) {
-
-                lastTimestamp = timestamp;
-
-                addHistory(data);
-
-            }
-
-        }
-
-        // =========================================
-        // SAVE SESSION HISTORY
-        // =========================================
-
-        function addHistory(data) {
-
-            const row = [
-
-                formatTime(data.updatedAt),
-
-                formatNumber(data.latitude, 6),
-
-                formatNumber(data.longitude, 6),
-
-                data.satellites_visible ?? "--",
-
-                data.satellites ?? "--",
-
-                formatNumber(data.average_signal),
-
-                formatNumber(data.strongest_signal, 0),
-
-                formatNumber(data.hdop),
-
-                formatNumber(data.altitude),
-
-                formatNumber(data.speed),
-
-                data.signal_quality ?? "--"
-
-            ];
-
-            historyData.unshift(row);
-
-            if (historyData.length > 500) {
-
-                historyData.pop();
-
-            }
-
-            const table =
-                document.getElementById("historyTable");
-
-            table.replaceChildren();
-
-            historyData.slice(0, 20).forEach(values => {
-
-                const tr = document.createElement("tr");
-
-                values.forEach(value => {
-
-                    const td = document.createElement("td");
-
-                    td.textContent = value;
-
-                    tr.appendChild(td);
-
-                });
-
-                table.appendChild(tr);
-
-            });
-
-            document.getElementById(
-                "exportButton"
-            ).disabled = false;
-
-        }
-
-        // =========================================
-        // FETCH GPS DATA FROM RENDER SERVER
-        // =========================================
-
-        async function fetchGPS() {
-
-            if (fetching) return;
-
-            fetching = true;
-
-            const errorBox =
-                document.getElementById("errorBox");
-
-            const controller = new AbortController();
-
-            const timeout = setTimeout(
-                () => controller.abort(),
-                15000
-            );
-
-            try {
-
-                const response = await fetch(API_URL, {
-
-                    method: "GET",
-
                     cache: "no-store",
 
-                    signal: controller.signal
-
-                });
-
-                if (!response.ok) {
-
-                    throw new Error(
-                        "HTTP " + response.status
-                    );
-
+                    signal: AbortSignal.timeout(10000)
                 }
-
-                const data = await response.json();
-
-                if (!data ||
-                    typeof data !== "object" ||
-                    Array.isArray(data)) {
-
-                    throw new Error(
-                        "Invalid server response"
-                    );
-
-                }
-
-                console.log("GPS Data:", data);
-
-                updateDashboard(data);
-
-                errorBox.style.display = "none";
-
-            } catch (error) {
-
-                console.error("GPS Error:", error);
-
-                errorBox.style.display = "block";
-
-                errorBox.textContent =
-                    "Unable to load GPS readings. " +
-                    "Displayed values may be stale. " +
-                    error.message;
-
-                setBadge(
-                    "deviceStatus",
-                    "SERVER ERROR",
-                    "red"
-                );
-
-                setBadge(
-                    "gpsStatus",
-                    "UNKNOWN",
-                    "gray"
-                );
-
-                setBadge(
-                    "wifiStatus",
-                    "UNKNOWN",
-                    "gray"
-                );
-
-                updateMap({}, false);
-
-            } finally {
-
-                clearTimeout(timeout);
-
-                fetching = false;
-
-            }
-
-        }
-
-        // =========================================
-        // EXPORT CSV REPORT
-        // =========================================
-
-        function exportCSV() {
-
-            if (historyData.length === 0) {
-
-                alert("No readings available");
-
-                return;
-
-            }
-
-            const headers = [
-
-                "Time IST",
-
-                "Latitude",
-
-                "Longitude",
-
-                "Satellites Visible",
-
-                "Satellites Used",
-
-                "Average Signal dB-Hz",
-
-                "Strongest Signal dB-Hz",
-
-                "HDOP",
-
-                "Altitude m",
-
-                "Speed km/h",
-
-                "Reception Quality"
-
-            ];
-
-            const rows = [
-
-                headers,
-
-                ...historyData
-
-            ];
-
-            const csv = rows.map(row =>
-
-                row.map(value => {
-
-                    let text = String(value);
-
-                    if (/^[=+@\\t\\r]/.test(text) ||
-                        (/^-/.test(text) &&
-                         !Number.isFinite(Number(text)))) {
-
-                        text = "'" + text;
-
-                    }
-
-                    return '"' +
-                        text.replace(/"/g, '""') +
-                        '"';
-
-                }).join(",")
-
-            ).join("\r\n");
-
-            const blob = new Blob(
-
-                ["\uFEFF" + csv],
-
-                { type: "text/csv;charset=utf-8;" }
-
             );
 
-            const url = URL.createObjectURL(blob);
+            if (historyResponse.ok) {
 
-            const link = document.createElement("a");
+                updateHistory(
+                    await historyResponse.json()
+                );
+            }
 
-            link.href = url;
+        } catch (error) {
 
-            link.download =
-                "GPS_Antenna_Report_" +
-                Date.now() +
-                ".csv";
-
-            document.body.appendChild(link);
-
-            link.click();
-
-            link.remove();
-
-            setTimeout(
-                () => URL.revokeObjectURL(url),
-                1000
-            );
-
+            console.warn("History unavailable", error);
         }
 
-        // =========================================
-        // AUTOMATIC REFRESH EVERY 5 SECONDS
-        // =========================================
+    } catch (error) {
 
-        fetchGPS();
+        el("error").style.display = "block";
 
-        setInterval(fetchGPS, REFRESH_INTERVAL);
+        el("error").textContent =
+            "Server connection failed. " +
+            "Displayed readings may be old. " +
+            error.message;
 
-    </script>
+        badge("online", "SERVER ERROR", "red");
+
+        badge("gpsStatus", "UNKNOWN", "yellow");
+
+        badge("meterStatus", "UNKNOWN", "yellow");
+
+        el("readings").classList.add("stale");
+
+        updateMap({}, false);
+
+    } finally {
+
+        loading = false;
+    }
+}
+
+// =====================================
+// CSV EXPORT
+// =====================================
+
+function exportCSV() {
+
+    if (!historyData.length) {
+
+        alert("No readings available");
+
+        return;
+    }
+
+    const columns = [
+
+        "updatedAt",
+        "device_id",
+        "voltage",
+        "current",
+        "kW",
+        "pf",
+        "freq",
+        "kWh",
+        "kVAh",
+        "kVA",
+        "latitude",
+        "longitude",
+        "satellites",
+        "satellites_visible",
+        "average_signal",
+        "strongest_signal",
+        "signal_quality",
+        "hdop",
+        "altitude",
+        "speed",
+        "modbus"
+
+    ];
+
+    function escapeCSV(value) {
+
+        let text = String(value ?? "");
+
+        if (/^[=+@\\t\\r]/.test(text) ||
+            (text.startsWith("-") &&
+             !Number.isFinite(Number(text)))) {
+
+            text = "'" + text;
+        }
+
+        return '"' +
+            text.replace(/"/g, '""') +
+            '"';
+    }
+
+    const rows = [
+
+        columns.join(","),
+
+        ...historyData.map(row =>
+
+            columns.map(key =>
+
+                escapeCSV(row[key])
+
+            ).join(",")
+        )
+    ];
+
+    const blob = new Blob(
+
+        ["\uFEFF" + rows.join("\r\n")],
+
+        {type: "text/csv;charset=utf-8;"}
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.download =
+        "GPS_Modbus_" + Date.now() + ".csv";
+
+    link.click();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// =====================================
+// AUTOMATIC REFRESH
+// =====================================
+
+loadData();
+
+setInterval(loadData, 5000);
+
+</script>
 
 </body>
-
 </html>
