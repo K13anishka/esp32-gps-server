@@ -9,7 +9,7 @@ const PORT = process.env.PORT || 3000;
 app.disable("x-powered-by");
 
 app.use(express.json({
-    limit: "8kb"
+    limit: "32kb"
 }));
 
 app.use((req, res, next) => {
@@ -120,7 +120,7 @@ function viewer(req, res, next) {
 }
 
 // =======================================
-// METER PARAMETERS
+// METER PARAMETERS (supports both ILMS & CCMS key names)
 // =======================================
 
 const meterFields = [
@@ -136,13 +136,24 @@ const meterFields = [
 
 ];
 
+const meterAliases = {
+
+    voltage: ["voltage", "voltage_v", "r_voltage"],
+    current: ["current", "current_a", "r_current"],
+    kW: ["kW", "kw", "r_kw"],
+    pf: ["pf", "r_pf"],
+    freq: ["freq", "frequency", "r_frequency"],
+    kWh: ["kWh", "kwh", "r_kwh"],
+    kVAh: ["kVAh", "kvah", "r_kvah"],
+    kVA: ["kVA", "kva", "r_kva"]
+
+};
+
 // =======================================
 // GPS PARAMETERS
 // =======================================
 
-const numericFields = [
-
-    ...meterFields,
+const gpsNumericFields = [
 
     "satellites",
     "satellites_visible",
@@ -159,6 +170,34 @@ const numericFields = [
 
 ];
 
+function toFiniteNumber(value) {
+
+    if (typeof value === "number") {
+        return Number.isFinite(value) ? value : null;
+    }
+
+    if (typeof value === "string" && value.trim() !== "") {
+        const n = Number(value);
+        return Number.isFinite(n) ? n : null;
+    }
+
+    return null;
+}
+
+function pickNumber(data, keys) {
+
+    for (const key of keys) {
+        if (Object.hasOwn(data, key)) {
+            const n = toFiniteNumber(data[key]);
+            if (n !== null) {
+                return n;
+            }
+        }
+    }
+
+    return null;
+}
+
 // =======================================
 // STORAGE
 // =======================================
@@ -166,6 +205,10 @@ const numericFields = [
 const history = [];
 
 const MAX_HISTORY = 500;
+
+const consoleLogs = [];
+
+const MAX_LOGS = 200;
 
 const LOAD_THRESHOLD = 0.50;
 
@@ -201,15 +244,18 @@ app.post(
             });
         }
 
+        const lat = pickNumber(data, ["latitude", "latt"]);
+        const lon = pickNumber(data, ["longitude", "long"]);
+
         if (data.valid && (
 
-            !Number.isFinite(data.latitude) ||
+            lat === null ||
 
-            !Number.isFinite(data.longitude) ||
+            lon === null ||
 
-            Math.abs(data.latitude) > 90 ||
+            Math.abs(lat) > 90 ||
 
-            Math.abs(data.longitude) > 180
+            Math.abs(lon) > 180
 
         )) {
 
@@ -220,9 +266,21 @@ app.post(
             });
         }
 
+        const rawSunrise = data.sunrise ?? data.sun_rise_time;
+        const rawSunset = data.sunset ?? data.sun_set_time;
+
+        const deviceId =
+
+            typeof data.device_id === "string" &&
+            data.device_id.trim() !== ""
+
+            ? data.device_id.trim().slice(0, 32)
+
+            : "ESP32_001";
+
         const row = {
 
-            device_id: "ESP32_001",
+            device_id: deviceId,
 
             firmware:
 
@@ -230,17 +288,21 @@ app.post(
 
                 ? "ILMS-MON-1"
 
+                : typeof data.device_id === "string"
+
+                ? "CCMS-1P2W"
+
                 : "Legacy firmware",
 
             valid: data.valid,
 
             latitude:
 
-                data.valid ? data.latitude : null,
+                data.valid ? lat : null,
 
             longitude:
 
-                data.valid ? data.longitude : null,
+                data.valid ? lon : null,
 
             gps_communication:
 
@@ -248,7 +310,11 @@ app.post(
 
                 ? data.gps_communication
 
-                : null,
+                : typeof data.gps_locked_once === "boolean"
+
+                ? data.gps_locked_once
+
+                : data.valid,
 
             signal_quality:
 
@@ -267,35 +333,99 @@ app.post(
 
             sunrise:
 
-                /^\d\d:\d\d$/.test(data.sunrise)
+                typeof rawSunrise === "string" &&
+                /^\d\d:\d\d$/.test(rawSunrise)
 
-                ? data.sunrise
+                ? rawSunrise
 
                 : "--:--",
 
             sunset:
 
-                /^\d\d:\d\d$/.test(data.sunset)
+                typeof rawSunset === "string" &&
+                /^\d\d:\d\d$/.test(rawSunset)
 
-                ? data.sunset
+                ? rawSunset
 
                 : "--:--",
+
+            // Extra CCMS fields
+            relay_on:
+
+                typeof data.on_off === "boolean"
+
+                ? data.on_off
+
+                : null,
+
+            fault_code:
+
+                Number.isInteger(data.fault_code)
+
+                ? data.fault_code
+
+                : null,
+
+            mode:
+
+                typeof data.mode === "string"
+
+                ? data.mode
+
+                : null,
+
+            nsl:
+
+                data.nsl !== undefined
+
+                ? String(data.nsl)
+
+                : null,
+
+            nwsl:
+
+                data.nwsl !== undefined
+
+                ? String(data.nwsl)
+
+                : null,
+
+            no_lights_on:
+
+                toFiniteNumber(data.no_lights_on ?? data.no_light_on),
+
+            power_source:
+
+                typeof data.power_source === "string"
+
+                ? data.power_source
+
+                : null,
+
+            device_time:
+
+                typeof data.time === "string"
+
+                ? data.time
+
+                : null,
 
             updatedAt: new Date().toISOString()
 
         };
 
-        // Store numeric readings
+        // Store meter readings (accepts both old ILMS and CCMS names)
 
-        for (const field of numericFields) {
+        for (const field of meterFields) {
 
-            row[field] =
+            row[field] = pickNumber(data, meterAliases[field]);
+        }
 
-                Number.isFinite(data[field])
+        // Store GPS numeric readings
 
-                ? data[field]
+        for (const field of gpsNumericFields) {
 
-                : null;
+            row[field] = toFiniteNumber(data[field]);
         }
 
         // Modbus communication status
@@ -306,31 +436,52 @@ app.post(
 
         ).length;
 
-        const polling = meterFields.some(
+        const hasMeterKeys = meterFields.some(
 
-            key => Object.hasOwn(data, key)
+            key => meterAliases[key].some(alias => Object.hasOwn(data, alias))
 
-        ) || Boolean(data.modbus);
+        );
+
+        const polling =
+
+            hasMeterKeys ||
+
+            Boolean(data.modbus) ||
+
+            typeof data.modbus_online === "boolean";
 
         row.registers_received =
 
             polling ? successful : null;
 
-        row.modbus =
+        row.modbus_online =
 
-            !polling
+            typeof data.modbus_online === "boolean"
 
-            ? "GPS ONLY"
+            ? data.modbus_online
 
-            : successful === 8
+            : null;
 
-            ? "OK"
+        if (data.modbus_online === false) {
 
-            : successful > 0
+            row.modbus = "NO VALID REPLY";
 
-            ? "PARTIAL"
+        } else if (!polling) {
 
-            : "NO VALID REPLY";
+            row.modbus = "GPS ONLY";
+
+        } else if (successful === 8) {
+
+            row.modbus = "OK";
+
+        } else if (successful > 0) {
+
+            row.modbus = "PARTIAL";
+
+        } else {
+
+            row.modbus = "NO VALID REPLY";
+        }
 
         // ===================================
         // CURRENT AND LOAD CONDITION
@@ -373,11 +524,21 @@ app.post(
 
             "| MODBUS:", row.modbus,
 
-            "| VOLTAGE:", row.voltage,
+            "| V:", row.voltage,
 
-            "| CURRENT:", row.current,
+            "| I:", row.current,
+
+            "| kW:", row.kW,
+
+            "| kWh:", row.kWh,
+
+            "| PF:", row.pf,
+
+            "| FREQ:", row.freq,
 
             "| LOAD:", row.load_band,
+
+            "| RELAY:", row.relay_on,
 
             "| GPS:", row.valid
 
@@ -392,6 +553,71 @@ app.post(
             updatedAt: row.updatedAt
 
         });
+    }
+);
+
+// =======================================
+// OPTIONAL: CONSOLE LOGS ENDPOINT
+// =======================================
+
+app.post(
+
+    ["/monitor/logs", "/api/logs"],
+
+    device,
+
+    (req, res) => {
+
+        const entry = {
+
+            device_id:
+
+                typeof req.body?.device_id === "string"
+
+                ? req.body.device_id.trim().slice(0, 32)
+
+                : "ESP32_001",
+
+            time:
+
+                typeof req.body?.time === "string"
+
+                ? req.body.time
+
+                : new Date().toISOString(),
+
+            logs:
+
+                typeof req.body?.logs === "string"
+
+                ? req.body.logs.slice(0, 16000)
+
+                : "",
+
+            receivedAt: new Date().toISOString()
+
+        };
+
+        consoleLogs.unshift(entry);
+
+        if (consoleLogs.length > MAX_LOGS) {
+
+            consoleLogs.pop();
+        }
+
+        res.status(200).json({ success: true });
+    }
+);
+
+app.get(
+
+    ["/monitor/logs", "/api/logs"],
+
+    viewer,
+
+    (req, res) => {
+
+        res.json(consoleLogs);
     }
 );
 
@@ -420,6 +646,18 @@ app.get(
                 current: null,
 
                 voltage: null,
+
+                kW: null,
+
+                pf: null,
+
+                freq: null,
+
+                kWh: null,
+
+                kVAh: null,
+
+                kVA: null,
 
                 updatedAt: null,
 
